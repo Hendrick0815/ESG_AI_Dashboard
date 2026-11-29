@@ -1,26 +1,28 @@
 {
-  "universe_ever": 1357,
-  "universe_hist": 1355,
+  "universe_ever": 1360,
+  "universe_hist": 1357,
   "dropped_before_history": [
+    "1463.TW",
     "1702.TW",
     "3296.TW"
   ],
+  "no_feature": [
+    "1906.TW"
+  ],
+  "no_feature_names": {
+    "1906.TW": "寶隆"
+  },
+  "universe_with_features": 1356,
   "dropped_names": {
+    "1463.TW": "強盛新",
     "1702.TW": "南僑",
     "3296.TW": "勝德"
   },
-  "descriptive_tickers": 1355,
-  "manifest_universe_ever": 1357,
-  "valuation_lag_days": 0,
+  "descriptive_tickers": 1356,
+  "manifest_universe_ever": 1360,
+  "valuation_lag_days": 1,
   "valuation_dates": 124,
   "rebalances": 104,
-  "same_day_cases": 6,
-  "same_day_dates": [
-    "2023-10-31",
-    "2024-04-30",
-    "2025-09-30",
-    "2026-03-31",
-    "2026-09-29",
-    "2026-10-13"
-  ]
+  "same_day_cases": 0,
+  "same_day_dates": []
 }
