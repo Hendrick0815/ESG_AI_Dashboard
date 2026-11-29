@@ -902,14 +902,39 @@ def ch4(R):
         perm = t48b.set_index("feature") if len(t48b) else pd.DataFrame()
         rows = [[FEAT.get(f, f), pct(r["mean"], 1), pct(r["sd"], 1), f"{pct(r['min'],0)}～{pct(r['max'],0)}", pct(r["top3_share"], 0),
                  (f"{perm.loc[f,'ic_drop_mean']:.4f}".replace("-", "−") if len(perm) and f in perm.index else "—")] for f, r in top.iterrows()]
-        R.caption("表 4-14　特徵重要性：各次訓練的分布與 permutation importance")
-        R.table(["特徵", "平均重要性", "標準差", "範圍", "前三名比例", "Permutation（IC 下降）"], rows, [2.6, 1.4, 1.2, 1.6, 1.4, 1.8], "lrrrrr", size=9.5)
+        AUD = ROOT / "outputs" / "research" / "audit_p1"
+        bpos, wf_all = "", ""
+        if (AUD / "置換重要性_逐期RankIC.csv").exists():
+            _d = pd.read_csv(AUD / "置換重要性_逐期RankIC.csv")
+            _b = _d[_d["打亂次"] == 0]["Rank_IC"]
+            bpos = f"，{len(_b)} 期中 {int((_b > 0).sum())} 期為正"
+        if (AUD / "置換重要性_逐次打亂.csv").exists() and len(t48b):
+            _r = pd.read_csv(AUD / "置換重要性_逐次打亂.csv")
+            _w = t48b.set_index("feature")["ic_drop_mean"].idxmin()
+            _c = _r[_r["特徵"] == _w]["IC變化（後−前）"]
+            if len(_c) and (_c > 0).all():
+                wf_all = f"，{len(_c)} 次打亂皆同向"
+        R.caption("表 4-14　特徵重要性：各次訓練的分布與置換重要性（permutation importance）")
+        R.table(["特徵", "平均重要性", "標準差", "範圍", "前三名比例", "IC 差（前−後）"], rows, [2.3, 1.4, 1.1, 1.5, 1.4, 2.3], "lrrrrr", size=9.5)
         ev = t48b["eval_dates"].iloc[0] if len(t48b) else ""
         bic = t48b["base_ic"].iloc[0] if len(t48b) else np.nan
-        N4(f"註：內建重要性為 {int(top['n_trainings'].iloc[0])} 次訓練的分布；permutation importance 另以 {t48b['train_end'].iloc[0] if len(t48b) else ''} 以前的資料訓練模型，在之後的調倉日（{ev}）逐一在同日內打亂某特徵，計算 Rank IC 平均下降（10 次平均；該模型在評估窗的 Rank IC 為 {format(bic, '.4f').replace('-', '−')}）。重要性只描述模型使用特徵的程度，不代表因果關係。來源：tables/table_4_8a_importance_distribution.csv、table_4_8b_permutation_importance.csv。")
-        EXPL(R, "表 4-14", f"表 4-14 列示各特徵於 {int(top['n_trainings'].iloc[0])} 次訓練中之重要性分布。平均重要性愈高，表示模型愈依賴該特徵；標準差與範圍反映不同訓練間之穩定程度；「前三名比例」為該特徵名列前三之訓練次數比例；最右欄為隨機打亂該特徵後模型 Rank IC 之下降幅度，下降愈多表示該特徵對預測之貢獻愈大。")
+        N4(f"註：內建重要性為 {int(top['n_trainings'].iloc[0])} 次訓練的分布。置換重要性另以 {t48b['train_end'].iloc[0] if len(t48b) else ''} 以前的資料訓練模型，於之後的調倉日（{ev.replace('（', '，').rstrip('）')}）評估：各期 Rank IC 為模型預測與同日去均值之未來 20 日報酬的 Spearman 相關，再取各期平均；逐一在同日內隨機打亂某特徵（10 次）。最右欄「IC 差（前−後）」＝打亂前平均 Rank IC − 打亂後平均 Rank IC（10 次平均），正值表示打亂後 IC 降低，負值表示打亂後 IC 反而升高；該模型在評估窗的基準 Rank IC 為 {format(bic, '.4f').replace('-', '−')}。重要性只描述模型使用特徵的程度，不代表因果關係。來源：tables/table_4_8a_importance_distribution.csv、table_4_8b_permutation_importance.csv；逐期與逐次明細見 audit_p1/置換重要性_*.csv。")
+        EXPL(R, "表 4-14", f"表 4-14 列示各特徵於 {int(top['n_trainings'].iloc[0])} 次訓練中之重要性分布。平均重要性愈高，表示模型愈依賴該特徵；標準差與範圍反映不同訓練間之穩定程度；「前三名比例」為該特徵名列前三之訓練次數比例。最右欄為打亂該特徵前後之 Rank IC 差。由於評估窗之基準 Rank IC 已為負值（{format(bic, '.4f').replace('-', '−')}{bpos}），負值代表打亂後 IC 往零靠近，亦即模型在此期間對該特徵之使用反而使排序更偏離實際報酬，不能解讀為正向預測貢獻。")
     f3 = "、".join(FEAT.get(f, f) for f in t48a.index[:3])
-    R.p(f"內建重要性在各次訓練中相當穩定，{f3}在多數訓練中居前三，價格類特徵遠比估值重要，與 Gu et al.（2020）的發現一致；但 permutation 評估窗內模型本身幾乎沒有排序能力，因此特徵重要性只能描述模型如何使用資料，不能解讀為預測報酬的可靠因子。")
+    if len(t48b):
+        pm = t48b.set_index("feature")["ic_drop_mean"]
+        pps = t48b.set_index("feature")["ic_drop_sd"]
+        wf = pm.idxmin()
+        posf = [f for f in pm.index if pm[f] > 0]
+        neg_n = int((pm < 0).sum())
+        pnames = "、".join(FEAT.get(f, f) for f in posf)
+        if posf and all(pm[f] < pps[f] for f in posf):
+            pos_txt = f"僅{pnames}為正值，但皆不超過 {pm[posf].max():.4f}，且小於其 10 次打亂的標準差，可視為無影響"
+        elif posf:
+            pos_txt = f"為正值者有{pnames}"
+        else:
+            pos_txt = "沒有任何特徵為正值"
+        R.p(f"內建重要性在各次訓練中相當穩定，{f3}在多數訓練中居前三，價格類特徵遠比估值重要，與 Gu et al.（2020）的發現一致。置換結果則顯示，評估窗內模型本身的排序方向偏錯，{len(pm)} 個特徵中有 {neg_n} 個打亂後 IC 反而升高，以{FEAT.get(wf, wf)}最明顯（打亂後平均 IC 由 {format(bic, '.4f').replace('-', '−')} 升至 {format(bic - pm[wf], '.4f').replace('-', '−')}{wf_all}）；{pos_txt}。因此沒有特徵在評估窗展現正向預測貢獻，特徵重要性只能描述模型如何使用資料，不能解讀為預測報酬的可靠因子。")
 
     # ---- （四）大盤狀態特徵與短期轉弱減碼（補充測試，run_market_state_tests.py）
     mst = rd("table_4_15_market_state_tests")

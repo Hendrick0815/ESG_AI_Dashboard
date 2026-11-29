@@ -520,7 +520,7 @@ def appendix_e_detail(R, shots_dir, note_fn, figure_fn=None, standalone=False):
         ["表 4-11 股票池與調倉日期對照", "tables/table_4_2b_*.csv、table_4_11c_*.csv、strategy_returns_*.csv", f"{rr} main()（--test-yahoo 等對照）"],
         ["表 4-12 換股與交易成本", "tables/table_4_9a_turnover_cost.csv", f"{rr} main()"],
         ["表 4-13 滑價敏感度", "tables/table_4_9b_slippage.csv", f"{rr} resimulate()"],
-        ["表 4-14 特徵重要性", "tables/table_4_8a_importance_distribution.csv、table_4_8b_permutation_importance.csv", f"{rr} main()"],
+        ["表 4-14 特徵重要性", "tables/table_4_8a_importance_distribution.csv、table_4_8b_permutation_importance.csv；逐期與逐次明細：audit_p1/置換重要性_*.csv", f"{rr} main()（置換區塊）；稽核重算：scripts/research/audit_permutation.py"],
         ["圖 4-1 累積淨值", "strategy_returns.csv", "pipeline.run()；build_report.py figures()"],
         ["附錄 A 版本紀錄", "manifest.json", f"{rr} main()"],
     ], [3.6, 5.6, 4.6], "lll", size=8.5)
