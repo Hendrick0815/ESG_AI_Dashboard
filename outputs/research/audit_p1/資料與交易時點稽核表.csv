@@ -1,6 +1,6 @@
 ﻿項目,資料可得時點,使用時點,規則,程式位置
 股價、成交量（技術面）,T 日收盤,T 日收盤後,只用 T 日（含）以前之收盤價與成交量,src/features.py add_technical()（第 78–116 行）
-估值（本益比、淨值比、殖利率）,證交所盤後公布,資料日 ≤ T,as-of 合併，只取 T 日以前最新一筆,src/features.py asof_merge()（第 150–173 行）
+估值（本益比、淨值比、殖利率）,資料日期之次一交易日,可使用日 ≤ T,證交所盤後公布、未載明發布時刻，保守延後 1 個交易日；as-of 合併，只取可使用日 ≤ T 之最新一筆,src/features.py asof_merge()（第 150–173 行）；scripts/research/run_research.py 第 134 行起
 ESG（TEJ TESG）,評等公告日,公告日 ≤ T,以「TESG評等公告日」為可用日，as-of 合併,src/features.py asof_merge()（第 150–173 行）；src/loaders/tej.py
 模型訓練樣本,樣本日之 10 日後,樣本日 ≤ T−10,訓練樣本之未來 10 日報酬於 T 日收盤前已實現,src/models.py walk_forward()（第 101–144 行），cutoff 第 117 行
 調倉訊號日（T）,—,T 日收盤後,每 2 週固定星期，遇休市順延；算出分數與目標權重,src/backtest.py rebalance_schedule()（第 38–53 行）
