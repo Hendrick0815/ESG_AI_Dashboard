@@ -67,6 +67,8 @@ t46 = rd("table_4_6_diff_hac")
 t47 = rd("table_4_7_model_skill")
 t48a = rd("table_4_8a_importance_distribution", index_col=0)
 t48b = rd("table_4_8b_permutation_importance")
+_exf = ROOT / "outputs" / "research" / "audit_p1" / "可執行超額報酬_摘要.json"
+EXS = json.loads(_exf.read_text(encoding="utf-8")) if _exf.exists() else None    # 表 4-9 可執行績效（audit_execution.py）
 t49a = rd("table_4_9a_turnover_cost").set_index("portfolio")
 t49b = rd("table_4_9b_slippage")
 t410 = rd("table_4_10_esg_quality", index_col=0)
@@ -205,15 +207,19 @@ def _mc_txt():
     pd_ = t46["p"].astype(float)
     pa = t45.loc[[s_ for s_ in strat if s_ in t45.index], "alpha_p"].astype(float)
     pm = t47.set_index("指標")["p"].astype(float) if len(t47) else pd.Series(dtype=float)
+    if EXS:
+        pm = pd.concat([pm, pd.Series({"單純 AI 毛額超額報酬": EXS["單純AI毛額超額"]["p"], "單純 AI 淨額超額報酬": EXS["單純AI淨額超額"]["p"]})])
     n = len(pd_) + len(pa) + len(pm)
     mp = min(pd_.min(), pa.min())
     txt = (f"多重比較方面，第四章共 {n} 項檢定（{len(pd_)} 組日報酬差、{len(pa)} 個策略 CAPM α、{len(pm)} 項模型能力），p 值均未校正"
            f"（Harvey et al., 2016）；其中策略相對基準 {len(pd_) + len(pa)} 項之最小 p 值為 {mp:.3f}，校正後結論不變")
     sig = pm[pm < 0.05]
     if len(sig):
-        adj = min(1.0, sig.iloc[0] * n)
-        txt += (f"；模型{sig.index[0]}之 p {'< 0.001' if sig.iloc[0] < 0.001 else '= ' + pv(sig.iloc[0])}，"
-                f"Bonferroni 校正（×{n}）後為 {pv(adj)}，" + ("仍顯著。" if adj < 0.05 else "已不顯著。"))
+        parts = []
+        for k, v in sig.items():
+            adj = min(1.0, v * n)
+            parts.append(f"{k}之 p {'< 0.001' if v < 0.001 else '= ' + pv(v)}，Bonferroni 校正（×{n}）後為 {pv(adj)}，" + ("仍顯著" if adj < 0.05 else "已不顯著"))
+        txt += "；" + "；".join(parts) + "。"
     else:
         txt += "。"
     return txt
@@ -814,14 +820,30 @@ def ch4(R):
     for _, r in t47.iterrows():
         isic = "IC" in r["指標"]
         rows.append([r["指標"], f"{r['est']:.4f}".replace('-', '−') if isic else pct(r["est"], 2), f"{r['se']:.4f}" if isic else pct(r["se"], 2),
-                     f"[{r['ci_lo']:.3f}, {r['ci_hi']:.3f}]" if isic else f"[{pct(r['ci_lo'],2)}, {pct(r['ci_hi'],2)}]",
+                     f"[{r['ci_lo']:.3f}, {r['ci_hi']:.3f}]".replace("-", "−") if isic else f"[{pct(r['ci_lo'],2)}, {pct(r['ci_hi'],2)}]",
                      pv(r["p"]), pct(r["positive_share"], 0), f"{int(r['n'])}"])
-    R.caption("表 4-9　模型選股能力（每次調倉，Newey-West 標準誤）")
-    R.table(["指標", "平均", "HAC 標準誤", "95% CI", "p", "大於 0 比例", "期數"], rows, [3.2, 1.1, 1.2, 1.8, 0.8, 1.1, 0.8], "lrrrrrr", size=9.5)
-    N4(f"註：Rank IC = 每次調倉預測排名與實際 10 日報酬排名的 Spearman 相關；超額報酬為前 20 檔平均減股票池平均；Newey-West 落後期數 {int(t47['lags'].iloc[0])}；p 值未經多重比較校正。來源：tables/table_4_7_model_skill.csv。")
-    EXPL(R, "表 4-9", "表 4-9 衡量 AI 模型本身之選股能力，未考慮交易成本。Rank IC 為各調倉日預測排名與實際報酬排名之 Spearman 相關係數，其值為 0 表示不具排序能力、為正表示預測排名愈前之股票實際表現愈佳；前 20 檔超額報酬為模型所選股票相對於股票池平均之超額報酬；「大於 0 比例」為指標為正之調倉期數比例。")
+    exs = EXS
+    if exs:
+        def _xr(lbl, k):
+            h = exs[k]
+            ci = (h["平均"] - 1.96 * h["HAC標準誤"], h["平均"] + 1.96 * h["HAC標準誤"])
+            return [lbl, pct(h["平均"], 2), pct(h["HAC標準誤"], 2), f"[{pct(ci[0],2)}, {pct(ci[1],2)}]", pv(h["p"]), pct(h["大於0比例"], 0), f"{h['期數']}"]
+        rows = [["模型訊號指標（未扣成本）", "", "", "", "", "", ""]] + rows + [
+            ["可執行績效（T+1 開盤進出）", "", "", "", "", "", ""],
+            _xr("單純 AI 毛額超額報酬（未扣成本）", "單純AI毛額超額"),
+            _xr("單純 AI 淨額超額報酬（扣成本）", "單純AI淨額超額")]
+    R.caption("表 4-9　模型選股能力與可執行超額報酬（每次調倉，Newey-West 標準誤）")
+    R.table(["指標", "平均", "HAC 標準誤", "95% CI", "p", "大於 0 比例", "期數"], rows, [4.4, 0.9, 1.0, 1.75, 0.75, 0.8, 0.6], "lrrrrrr", size=9)
+    _ex_note = (f"可執行績效以正式回測之持股與時點計算（第 k 期＝調倉日次一交易日開盤換股至下一調倉日收盤），比較基準為同一股票池等權、相同時點進出；"
+                f"成本於成交日自淨值扣除、計入新持有期，每期平均 {pct(exs['單純AI每期平均成本'],2)}。"
+                f"訊號指標少一期，因最後一次調倉至資料截點僅 {exs['最後一期'].split('（')[1].split(' ')[0]} 個交易日，無法計算 10 日報酬。明細：audit_p1/可執行超額報酬_逐期.csv。") if exs else ""
+    N4(f"註：模型訊號指標以調倉日收盤至 10 個交易日後收盤之報酬計算；Rank IC = 每次調倉預測排名與實際 10 日報酬排名的 Spearman 相關；訊號之超額報酬為模型分數前 20 檔平均減股票池平均。{_ex_note}Newey-West 落後期數 {int(t47['lags'].iloc[0])}；p 值未經多重比較校正。來源：tables/table_4_7_model_skill.csv。")
+    EXPL(R, "表 4-9", "表 4-9 上半部為模型訊號指標，未考慮交易成本與成交時點：Rank IC 為 0 表示不具排序能力、為正表示預測排名愈前之股票實際表現愈佳；前 20 檔超額報酬為模型所選股票相對股票池平均之超額報酬。下半部為可執行績效，以正式回測之時點與持股計算相對股票池等權之超額報酬，毛額未扣成本、淨額已扣手續費與證交稅。")
     ic, tp = t47.iloc[0], t47.iloc[1]
-    R.p(f"平均 Rank IC 為 {format(ic['est'], '.4f').replace('-', '−')}（HAC p = {pv(ic['p'])}），{pct(ic['positive_share'],0)} 的調倉日為正，模型的整體排序能力{'幾乎為零、統計上不顯著' if ic['p'] >= 0.05 else '為正且顯著'}；前 20 檔每期平均超額報酬 {pct(tp['est'],2)}（未扣成本，HAC p = {pv(tp['p'])}）{'，顯示模型對排名最前段的股票略有辨識力，但扣除每期約' if tp['p'] < 0.05 else '，統計上也不顯著；即使以點估計計算，扣除每期約'} {pct(t49a.loc['單純 AI','total_cost']/t49a.loc['單純 AI','rebalances'],2)} 的交易成本後所剩無幾。")
+    _tail = (f"以正式回測時點計算，單純 AI 每期毛額超額報酬為 {pct(exs['單純AI毛額超額']['平均'],2)}（HAC p = {pv(exs['單純AI毛額超額']['p'])}），"
+             f"扣除每期平均 {pct(exs['單純AI每期平均成本'],2)} 的交易成本後，淨額為 {pct(exs['單純AI淨額超額']['平均'],2)}（HAC p = {pv(exs['單純AI淨額超額']['p'])}），"
+             f"約為訊號指標的 {exs['單純AI淨額超額']['平均']/tp['est']:.0%}，且統計上{'不顯著' if exs['單純AI淨額超額']['p'] >= 0.05 else '顯著'}；差距來自 T+1 開盤成交、權重漂移與交易成本。") if exs else ""
+    R.p(f"平均 Rank IC 為 {format(ic['est'], '.4f').replace('-', '−')}（HAC p = {pv(ic['p'])}），{pct(ic['positive_share'],0)} 的調倉日為正，模型的整體排序能力{'幾乎為零、統計上不顯著' if ic['p'] >= 0.05 else '為正且顯著'}；前 20 檔每期平均超額報酬 {pct(tp['est'],2)}（未扣成本，HAC p {'< 0.001' if tp['p'] < 0.001 else '= ' + pv(tp['p'])}）{'，顯示模型對排名最前段的股票略有辨識力。' if tp['p'] < 0.05 else '，統計上也不顯著。'}" + _tail)
     R.h(3, "（三）假說檢驗彙整")
     h = []
     e_tw, e_850 = d46("規則式 ESG 篩選", "加權指數"), d46("規則式 ESG 篩選", "00850")
@@ -957,7 +979,7 @@ def ch4(R):
                 [2.7, 2.3, 1.3, 1.1, 1.3, 0.9, 1.4, 1.5, 1.1, 1.2], "llrrrrrrrr", size=9)
         N4("註：三個版本使用相同之逐期股票池、調倉日、訓練方式與交易成本；「2025 年 3～4 月」為 2025-03-01 至 2025-04-21 之累積報酬；「平均持股」為探索性歷史回測期平均持股比例；規則式 ESG 篩選不使用 AI 模型，故加入大盤狀態特徵對其無影響，Rank IC 為 AI 模型之指標，三個策略相同。來源：tables/table_4_15_market_state_tests.csv（scripts/research/run_market_state_tests.py）。")
         g = lambda v, c, k: float(mst[(mst["version"] == v) & (mst["投組"] == c)][k].iloc[0])
-        EXPL(R, "表 4-15", "表 4-15 比較主要分析與兩項事後探索性補充測試之報酬、風險與模型排序能力。若加入大盤狀態特徵能使模型辨識市場狀態，則預期 AI 策略之 Beta、下跌日參與率與急跌期間之虧損應有所下降，且 Rank IC 應提高；短期轉弱減碼則預期以降低平均持股比例為代價，減少回撤與急跌期間之損失。")
+        EXPL(R, "表 4-15", "表 4-15 比較主要分析與兩項事後探索性補充測試之報酬、風險與模型排序能力。若大盤狀態特徵有效，AI 策略之 Beta 與急跌虧損應下降、Rank IC 應提高；短期轉弱減碼則預期以較低持股比例換取較小回撤。")
         d_ai = g("mkt", "單純 AI", "年化報酬") - g("base", "單純 AI", "年化報酬")
         d_ae = g("mkt", "AI+ESG", "年化報酬") - g("base", "AI+ESG", "年化報酬")
         db = g("mkt", "單純 AI", "Beta") - g("base", "單純 AI", "Beta")
@@ -967,12 +989,12 @@ def ch4(R):
             + ("兩者方向不一致；" if mixed else ("兩者皆提高；" if d_ai > 0 else "兩者皆下降；"))
             + f"單純 AI 之 Beta 由 {num(g('base','單純 AI','Beta'))} 變為 {num(g('mkt','單純 AI','Beta'))}，最大回撤由 {pct(g('base','單純 AI','最大回撤'))} 變為 {pct(g('mkt','單純 AI','最大回撤'))}，"
             f"Rank IC 由 {num(g('base','單純 AI','Rank_IC'),4)} 變為 {num(g('mkt','單純 AI','Rank_IC'),4)}。"
-            + ("整體而言，納入大盤狀態並未使策略之市場風險明顯下降，模型排序能力之變化亦有限，顯示在預測目標為相對報酬之設計下，大盤狀態資訊對個股排序之助益不明確，故主要分析未納入此類特徵。"
+            + ("整體而言，大盤狀態資訊未降低市場風險，對個股排序之助益亦不明確，故主要分析未納入。"
                if abs(db) < 0.1 or db > 0 else "此結果顯示大盤狀態資訊可能有助於降低策略之市場風險，惟此為單一設定之結果，仍需更多檢驗。"))
         R.p(f"短期轉弱減碼方面，單純 AI 之平均持股比例降至 {pct(g('pull','單純 AI','平均持股比例'),0)}，Beta 由 {num(g('base','單純 AI','Beta'))} 降至 {num(g('pull','單純 AI','Beta'))}，"
             f"最大回撤由 {pct(g('base','單純 AI','最大回撤'))} 改善為 {pct(g('pull','單純 AI','最大回撤'))}，2025 年 3～4 月急跌期間之報酬由 {pct(g('base','單純 AI','2025 年 3～4 月'))} 改善為 {pct(g('pull','單純 AI','2025 年 3～4 月'))}；"
             f"代價為年化報酬由 {pct(g('base','單純 AI','年化報酬'))} 變為 {pct(g('pull','單純 AI','年化報酬'))}。AI+ESG 亦呈現相同方向之變化（最大回撤 {pct(g('base','AI+ESG','最大回撤'))} → {pct(g('pull','AI+ESG','最大回撤'))}）。"
-            "此結果顯示，AI 策略於急跌期間之虧損主要源自高 Beta 與全程滿倉，透過依市場短期狀態調整持股比例，可在犧牲部分報酬之前提下降低下檔風險；惟此規則係事後設計且未經樣本外檢驗，僅屬探索性補充分析，不取代本研究之主策略。")
+            "顯示依市場短期狀態調整持股比例可犧牲部分報酬以降低下檔風險；惟此規則係事後設計、未經樣本外檢驗，僅屬探索性補充分析。")
 
 
 # ------------------------------------------------------------------ 第五章

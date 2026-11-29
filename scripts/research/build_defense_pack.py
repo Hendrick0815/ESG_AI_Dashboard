@@ -27,6 +27,8 @@ def main():
     ce = t411d[t411d["成交時點"].str.contains("收盤")].set_index("投組")["年化報酬"] if len(t411d) else {}
     sl = B.t49b
     sk = B.t47.set_index("指標")
+    _exf = B.ROOT / "outputs" / "research" / "audit_p1" / "可執行超額報酬_摘要.json"
+    EX = B.json.loads(_exf.read_text(encoding="utf-8")) if _exf.exists() else None
     base_id = CFG.get("baseline_run_id")
     b41 = None
     bp = B.ROOT / "outputs" / "research" / str(base_id) / "tables" / "table_4_1_performance.csv"
@@ -118,11 +120,11 @@ def main():
         ("為何股價改用 TEJ？",
          "原始基準混合 Yahoo、FinMind 與交易所價格，稽核發現來源切換日有漲跌幅重複計算、除息日未加回股利等問題（影響 0.1～0.2 個百分點）；改用 TEJ 除權息調整後單一來源，並以未調整價格與櫃買中心收盤價抽樣核對一致。"),
         ("p 值有沒有多重比較問題？",
-         "有。第四章共 19 項檢定，p 值未校正；策略相對基準之 17 項皆未達 5% 顯著，校正後結論不變。唯一顯著的是模型前 20 檔超額報酬（未扣成本），Bonferroni 校正後仍顯著，但屬未扣成本之模型能力指標。"),
+         "有。第四章共 21 項檢定，p 值未校正；策略相對基準之 17 項皆未達 5% 顯著，校正後結論不變。顯著者為模型前 20 檔超額報酬（訊號口徑，未扣成本；Bonferroni 校正後仍顯著）與正式回測時點之毛額超額報酬（校正後不顯著）；扣成本後之淨額不顯著（表 4-9）。"),
         ("交易成本會不會吃掉報酬？",
          f"AI 策略週轉率高；{B._behind_txt()}（表 4-13）。"),
         ("模型真的有選股能力嗎？",
-         f"平均 Rank IC {num(sk.loc['平均 Rank IC', 'est'], 4)}（p = {pv(sk.loc['平均 Rank IC', 'p'])}）不顯著；前 20 檔每期超額報酬為正且顯著，但未扣成本，扣成本並對標 ETF 後已不顯著。" if "平均 Rank IC" in sk.index else "見表 4-9。"),
+         f"平均 Rank IC {num(sk.loc['平均 Rank IC', 'est'], 4)}（p = {pv(sk.loc['平均 Rank IC', 'p'])}）不顯著；前 20 檔每期超額報酬 {pct(sk.iloc[1]['est'], 2)} 為正且顯著，但屬未扣成本之訊號指標。" + (f"以正式回測時點（T+1 開盤進出）計算，相對股票池等權之毛額為 {pct(EX['單純AI毛額超額']['平均'], 2)}，扣成本後淨額 {pct(EX['單純AI淨額超額']['平均'], 2)}（p = {pv(EX['單純AI淨額超額']['p'])}），不顯著（表 4-9）。" if EX else "") if "平均 Rank IC" in sk.index else "見表 4-9。"),
         ("大盤狀態特徵與短期轉弱減碼為何沒有納入主策略？",
          "兩者為看過結果後才新增的設定，屬事後探索性補充分析：大盤特徵未改善 Beta 與 Rank IC；減碼可降低回撤但報酬下降。未經樣本外檢驗，因此不取代主策略。"),
         ("網站數字為何與論文不同？",
