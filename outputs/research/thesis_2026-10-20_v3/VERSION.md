@@ -12,7 +12,7 @@
 | 原始基準版本 | thesis_2026-10-20（保留，不再修改） |
 | 設定檔 SHA-256 | 5cc6965e0e6fbb342b068f7b71c7c360f56635bfc13f59b6d517120c7f9c771f |
 | manifest.json SHA-256 | 81a782a2228c08dd798e9c4cf325a4095eb7b9a1dee84ff39d9fc83b7f04f306 |
-| 輸入資料檔 | 0 項（雜湊值見 manifest.json） |
+| 輸入資料檔 | 16 項（雜湊值見 manifest.json） |
 | 輸出表格 | 19 個（tables/） |
 
 規則：
