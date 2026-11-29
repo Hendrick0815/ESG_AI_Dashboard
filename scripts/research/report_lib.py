@@ -233,7 +233,7 @@ class Report:
         spacing(p, 3, 10, 1.25, align=WD_ALIGN_PARAGRAPH.LEFT)
         rich(p, text, size=10)
 
-    def table(self, header, rows, widths, align=None, size=10.5, header_size=None):
+    def table(self, header, rows, widths, align=None, size=10.5, header_size=None, keep=False):
         """widths：各欄比例；align：'l'/'c'/'r' 字串（每欄一字）。
         有對應的網站截圖（shots[表號]）時改放截圖；表格內容另記在 web_tables，供網站「逐期股票池回測」頁顯示。"""
         key = table_key(self._cap)
@@ -267,6 +267,11 @@ class Report:
                     shade(c, HEAD_BG)
                 elif i % 2 == 0:
                     shade(c, STRIPE_BG)
+        if keep:                       # 指定之短表不跨頁：除最後一列外，每列段落「與下段同頁」
+            for i in range(len(rows)):
+                for c in t.rows[i].cells:
+                    for par in c.paragraphs:
+                        par.paragraph_format.keep_with_next = True
         # 欄寬（tblGrid）
         grid = t._tbl.tblGrid
         for j, gc in enumerate(grid.findall(qn("w:gridCol"))):
