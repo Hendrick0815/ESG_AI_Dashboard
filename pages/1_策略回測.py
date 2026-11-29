@@ -233,8 +233,10 @@ with tab5:
 
 #### 三種策略
 1. **單純 AI**：模型預測分數最高的 {params.top_n} 檔。
-2. **AI+ESG**：先排除爭議分數 > 3、EPS 為負的公司，混合分數 = {1 - params.esg_weight:.0%} × AI 排名 ＋ {params.esg_weight:.0%} × ESG 排名。
-3. **規則式 ESG 篩選**：同樣的排除條件後，ESG 總分最高的 {params.top_n} 檔。
+2. **AI+ESG**：混合分數 = {1 - params.esg_weight:.0%} × AI 排名 ＋ {params.esg_weight:.0%} × ESG 排名，取最高的 {params.top_n} 檔。
+3. **規則式 ESG 篩選**：ESG 總分最高的 {params.top_n} 檔。
+
+三種策略都**不排除任何股票**：原規劃的「爭議分數 > 3、EPS 為負」排除條件，因 TEJ 資料沒有對應欄位，程式不會套用。
 
 #### 目標：最高報酬（不限制回撤）
 預設設定以**報酬最大化**為唯一目標，不考慮最大回撤：

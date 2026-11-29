@@ -1,11 +1,11 @@
-"""產生「修訂標示版」論文：與前一次繳交版本比較，新增或修改的文字以紅字標示。
+"""產生「變更處標示」論文：與前一次繳交版本比較，新增或修改的文字以紅字標示。
 
 比較方式：
   - 段落（含表格儲存格）：與舊版最相近的段落逐字比對，只把新增／修改的字元標紅；完全新增的段落整段標紅。
   - 以網站截圖呈現的表格：比較 web_tables.json 中同名表格的內容（表頭、資料列、註），有變更時把表名標紅。
   - 目錄頁不標示（頁碼變動無意義）。刪除的文字不顯示。
 用法：python scripts/research/mark_changes.py <舊版 docx> <舊版 web_tables.json> [基準說明]
-輸出：outputs/research/<run_id>/report/AI選股結合ESG與現有ETF的比較_修訂標示版.docx／.pdf
+輸出：outputs/research/<run_id>/report/AI選股結合ESG與現有ETF的比較_變更處標示.docx／.pdf
 """
 import copy
 import difflib
@@ -24,8 +24,8 @@ from docx.shared import Pt, RGBColor
 ROOT = Path(__file__).resolve().parents[2]
 CFG = json.loads((ROOT / "research_config.json").read_text(encoding="utf-8"))
 REP = ROOT / "outputs" / "research" / CFG["run_id"] / "report"
-NEW = REP / "AI選股結合ESG與現有ETF的比較_修訂版.docx"
-OUT = REP / "AI選股結合ESG與現有ETF的比較_修訂標示版.docx"
+NEW = REP / "AI選股結合ESG與現有ETF的比較.docx"
+OUT = REP / "AI選股結合ESG與現有ETF的比較_變更處標示.docx"
 RED = "C00000"
 norm = lambda s: re.sub(r"\s+", "", s or "")
 
@@ -135,12 +135,6 @@ def main():
         if any(flags):
             mark_paragraph(p, flags); n_part += 1
 
-    # 頁首說明
-    for sec in doc.sections:
-        hp = sec.header.paragraphs[0] if sec.header.paragraphs else sec.header.add_paragraph()
-        sec.header.is_linked_to_previous = False
-        r = hp.add_run(f"修訂標示版：紅字為相對{label}之新增或修改內容；表格以網站截圖呈現者，內容有變更時表名標紅。")
-        r.font.size = Pt(8); r.font.color.rgb = RGBColor(0xC0, 0x00, 0x00)
     doc.save(OUT)
     soffice = shutil.which("soffice") or shutil.which("libreoffice")
     if soffice:

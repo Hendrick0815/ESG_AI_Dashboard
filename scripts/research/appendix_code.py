@@ -293,7 +293,7 @@ def appendix_e_detail(R, shots_dir, note_fn, figure_fn=None, standalone=False):
       "並以調倉日當天的模型預估對照持有期間的實際走勢（2026 年 11 月起，預估的大盤部分改依調倉日的大盤狀態估計，並顯示期末虧損機率）；「換股與成本」列出每次調倉的週轉率與交易成本；「方法說明」以文字說明預測目標、"
       "特徵、訓練方式與回測規則。")
     X.figure("backtest_perf", "策略回測頁：績效比較")
-    X.explain("圖", "呈現策略回測頁之績效比較分頁，包括各策略與比較基準之累積淨值、績效指標、風險報酬散佈與回撤，並可選擇不同評估期間，據以比較各策略之報酬、波動與最大跌幅。")
+    X.explain("圖", "呈現策略回測頁之績效比較分頁，包括各策略與比較基準之累積淨值、績效指標、風險報酬散佈與回撤，並可選擇不同回測期間，據以比較各策略之報酬、波動與最大跌幅。")
     t1 = rng(pg, "with tab1:", "c2.plotly_chart(charts.drawdown_chart")
     r1 = X.code(pg, [t1], "績效比較分頁（期間選擇、淨值圖、績效表）")
     pf, cp, pt = fn("src/metrics.py", "performance"), fn("src/metrics.py", "capm"), fn("src/metrics.py", "performance_table")
@@ -725,7 +725,7 @@ def appendix_e(R, shots_dir=None, note_fn=None, figure_fn=None):
         ["調倉日", F("src/backtest.py", "rebalance_schedule"), "論文與網站皆每 2 週於同一星期幾調倉，遇休市順延"],
         ["AI 模型訓練與預測", F("src/models.py", "walk_forward"), "Random Forest 滾動式訓練，每 3 次調倉重訓；訓練樣本只到調倉日前 10 個交易日，預測相對報酬"],
         ["三種策略的選股分數", loc("src/backtest.py", fn("src/backtest.py", "apply_esg_rules"), fn("src/backtest.py", "score_strategies")),
-         "單純 AI：模型分數；AI+ESG：排除爭議與 EPS 為負後，70% AI 排名＋30% ESG 排名；規則式 ESG：TESG 總分"],
+         "單純 AI：模型分數；AI+ESG：70% AI 排名＋30% ESG 排名；規則式 ESG：TESG 總分（三者皆不排除任何股票：排除爭議與 EPS 為負之函式因資料無對應欄位而不生效）"],
         ["持股與權重", F("src/backtest.py", "make_weights"), "取分數最高 20 檔、等權"],
         ["每日淨值與交易成本", loc("src/backtest.py", fn("src/backtest.py", "trading_cost"), fn("src/backtest.py", "simulate")),
          "調倉日收盤後形成訊號、T+1 開盤成交（舊持股承受隔夜漲跌、新持股自開盤起算）；買賣手續費 0.1425%、賣出證交稅 0.3%"],

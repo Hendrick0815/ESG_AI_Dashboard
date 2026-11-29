@@ -1,7 +1,7 @@
 """整理「下次繳交項目」：把六項繳交物放進同一個資料夾，並產生最終研究設定包（zip）與網站截圖彙整 PDF。
 
 輸出：outputs/research/<run_id>/繳交資料/
-  1_修訂後論文（修訂標示版）.pdf、1_修訂後論文（清稿）.pdf
+  1_論文.pdf、1_論文（變更處紅字標示）.pdf
   2_資料與交易時點稽核表.pdf
   3_下市與異常報酬查核附件.pdf（論文附錄 B 頁面）＋ 原始查核表 csv
   4_最終研究設定包.zip（設定檔、版本資訊、執行紀錄、輸出表格、程式執行說明與亂數種子）
@@ -78,7 +78,7 @@ def settings_pack():
    - `python scripts/research/descriptive_stats.py`（表 3-5 敘述統計）
    - `python scripts/research/run_market_state_tests.py`（表 4-15 探索性補充分析）
 5. 產生文件：`build_report.py`（論文）→ `capture_web.py` → `build_report.py`（放入網站截圖）→ `capture_pages.py` → `build_code_doc.py`；
-   另有 `build_timing_audit.py`（時點稽核表）、`build_defense_pack.py`（答辯與重現資料）、`mark_changes.py`（修訂標示版）。
+   另有 `build_timing_audit.py`（時點稽核表）、`build_defense_pack.py`（答辯與重現資料）、`mark_changes.py`（變更處標示版）。
 6. 核對：新產出之 tables/*.csv 與 VERSION.md 所列雜湊值一致即完成重現。
 """
     z = OUT / "4_最終研究設定包.zip"
@@ -106,7 +106,7 @@ def web_shots_pdf():
 
     items = [
         ("圖 1　首頁：展示型回測警語", crop("home", 0.62),
-         "首頁頂端以黃色警示框標示「展示型回測，非本研究主要結果」，說明股票池為「目前」前 300 大、含存活者偏誤，並附「前往本研究主要結果：逐期股票池回測」連結；回測期間不再稱為樣本外。"),
+         "首頁頂端以黃色警示框標示「展示型回測，非本研究主要結果」，說明股票池為「目前」前 300 大、含存活者偏誤，並附「前往本研究主要結果：逐期股票池回測」連結；績效期間標示為「回測期間」。"),
         ("圖 2　側邊欄：實驗功能標示", pages / "sidebar_exploratory.png",
          "側邊欄之「風險控制」與「短期轉弱減碼」均標示為「探索性補充分析」，預設關閉；說明文字註明為事後新增之設定、不取代研究主策略、未經樣本外檢驗。"),
         ("圖 3　策略回測頁：展示型回測警語", crop("backtest_perf", 0.62),
@@ -134,10 +134,10 @@ def web_shots_pdf():
 
 def main():
     OUT.mkdir(exist_ok=True)
-    shutil.copy(REP / "AI選股結合ESG與現有ETF的比較_修訂標示版.pdf", OUT / "1_修訂後論文（修訂標示版）.pdf")
-    shutil.copy(REP / "AI選股結合ESG與現有ETF的比較_修訂版.pdf", OUT / "1_修訂後論文（清稿）.pdf")
+    shutil.copy(REP / "AI選股結合ESG與現有ETF的比較_變更處標示.pdf", OUT / "1_論文（變更處紅字標示）.pdf")
+    shutil.copy(REP / "AI選股結合ESG與現有ETF的比較.pdf", OUT / "1_論文.pdf")
     shutil.copy(AUD / "資料與交易時點稽核表.pdf", OUT / "2_資料與交易時點稽核表.pdf")
-    pdf_pages(REP / "AI選股結合ESG與現有ETF的比較_修訂版.pdf", OUT / "3_下市與異常報酬查核附件.pdf", start_text="表 B-1")
+    pdf_pages(REP / "AI選股結合ESG與現有ETF的比較.pdf", OUT / "3_下市與異常報酬查核附件.pdf", start_text="表 B-1")
     for f in ["下市股票稽核.csv", "極端報酬查核.csv", "停牌與零成交稽核.csv", "原價格來源與TEJ差異.csv"]:
         shutil.copy(AUD / f, OUT / f"3_{f}")
     settings_pack()
