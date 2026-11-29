@@ -1,0 +1,26 @@
+{
+  "universe_ever": 1357,
+  "universe_hist": 1355,
+  "dropped_before_history": [
+    "1702.TW",
+    "3296.TW"
+  ],
+  "dropped_names": {
+    "1702.TW": "南僑",
+    "3296.TW": "勝德"
+  },
+  "descriptive_tickers": 1355,
+  "manifest_universe_ever": 1357,
+  "valuation_lag_days": 0,
+  "valuation_dates": 124,
+  "rebalances": 104,
+  "same_day_cases": 6,
+  "same_day_dates": [
+    "2023-10-31",
+    "2024-04-30",
+    "2025-09-30",
+    "2026-03-31",
+    "2026-09-29",
+    "2026-10-13"
+  ]
+}

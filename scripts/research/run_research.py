@@ -107,6 +107,13 @@ def build_dataset(cfg: dict, out: Path, test_yahoo: bool = False):
                       f"TEJ 無資料而刪除的列 {tinfo['rows_dropped_no_tej']:,} 筆（{tinfo['tickers_affected']} 檔，多為掛牌前空白列或長期停牌）")
         print("價格來源：", source, flush=True)
         (out / "price_source.txt").write_text(source, encoding="utf-8")
+    if cfg.get("dedup_listing_switch", False):
+        # 上櫃轉上市：轉上市前同一代號同時有 .TWO（櫃買行情）與 .TW（Yahoo 以新代號回補之歷史），同日兩者並存時保留實際交易之 .TWO
+        code = px["ticker"].str[:4]
+        two = set(zip(px.loc[px["ticker"].str.endswith(".TWO"), "date"], code[px["ticker"].str.endswith(".TWO")]))
+        dup = px["ticker"].str.endswith(".TW") & pd.Series([(d, c) in two for d, c in zip(px["date"], code)], index=px.index)
+        print(f"上櫃轉上市重複代號：刪除 {int(dup.sum()):,} 列（{px.loc[dup, 'ticker'].nunique()} 檔 .TW）", flush=True)
+        px = px.loc[~dup].copy()
     u = cfg["universe"]
     elig = ex.eligibility(px, u["size"], u["window_days"], u["min_trading_days"])
     print(f"行情 {px['date'].nunique()} 天、{px['ticker'].nunique()} 檔；股票池建立 {time.time()-t0:.0f}s", flush=True)
@@ -123,7 +130,15 @@ def build_dataset(cfg: dict, out: Path, test_yahoo: bool = False):
         listing = pd.concat([listing, extra], ignore_index=True)
     bench = base.benchmarks[base.benchmarks["date"] <= cut]
     esg = base.esg[base.esg["available_date"] <= cut]
-    fin = base.financials[base.financials["available_date"] <= cut]
+    fin = base.financials[base.financials["available_date"] <= cut].copy()
+    lag = int(cfg.get("valuation_lag_days", 0))
+    if lag:
+        # 估值（證交所 BWIBBU）為盤後資訊、未載明發布時刻：可得日延後 lag 個交易日
+        days = pd.DatetimeIndex(sorted(px["date"].unique()))
+        a = pd.to_datetime(fin["available_date"]).values
+        pos = np.searchsorted(days.values, a, side="right") + (lag - 1)
+        fin["available_date"] = [days[p] if p < len(days) else pd.NaT for p in pos]
+        fin = fin.dropna(subset=["available_date"])
     keep = ["date", "ticker", "close", "volume"] + (["open"] if "open" in px.columns else [])
     prices = px[px["ticker"].isin(ever)][keep].copy()
     ds = Dataset(mode="research", prices=prices, benchmarks=bench, esg=esg, financials=fin,

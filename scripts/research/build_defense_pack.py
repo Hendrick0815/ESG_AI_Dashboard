@@ -16,7 +16,7 @@ import build_report as B  # noqa: E402
 from report_lib import Report  # noqa: E402
 
 t41, CFG, man = B.t41, B.CFG, B.man
-pct, num, pv = B.pct, B.num, B.pv
+pct, num, pv, peq = B.pct, B.num, B.pv, B.peq
 OUT = B.OUT
 
 
@@ -78,7 +78,7 @@ def main():
         rows.append([k, pct(r["年化報酬"]), num(r["Sharpe"]), pct(r["最大回撤"]), pv(x["p"]) if x is not None else "—"])
     R.table(["投組", "複利年化報酬", "Sharpe", "最大回撤", "相對 00850 p 值（日報酬差）"], rows, [3.0, 2.0, 1.4, 1.8, 3.0], "lrrrr", size=9)
     CB([
-        f"AI 與 ETF 差異不顯著（單純 AI p = {pv(x_ai['p'])}、AI+ESG p = {pv(x_ae['p'])}）；AI+ESG 持股加權 TESG {num(B.t410.loc['AI+ESG', 'esg_total'], 1)}，高於單純 AI 的 {num(B.t410.loc['單純 AI', 'esg_total'], 1)}；規則式 ESG 篩選 Beta {num(e['Beta'])}、回撤最小。",
+        f"AI 與 ETF 差異不顯著（單純 AI {peq(x_ai['p'])}、AI+ESG {peq(x_ae['p'])}）；AI+ESG 持股加權 TESG {num(B.t410.loc['AI+ESG', 'esg_total'], 1)}，高於單純 AI 的 {num(B.t410.loc['單純 AI', 'esg_total'], 1)}；規則式 ESG 篩選 Beta {num(e['Beta'])}、回撤最小。",
         (f"以資料截點當時前 300 大回推股票池，單純 AI 年化 {pct(B.cu.loc['單純 AI', '年化報酬'])}（後見之明偏誤）；" if B.cu is not None else "")
         + (f"若以訊號日收盤成交則為 {pct(ce.get('單純 AI'))}。" if len(ce) else "") + B._behind_txt() + "。",
     ])
@@ -112,7 +112,7 @@ def main():
         ("評估期間為何不能稱為樣本外？",
          "模型種類、持股數、調倉頻率與特徵是在涵蓋 2022-11 之後的資料上比較後選定（表 3-9），此期間已間接影響設定，因此稱為「探索性歷史回測期」，p 值只作樣本內描述。真正的樣本外檢驗留待凍結參數後的新資料（第五節）。"),
         ("AI 報酬點估計與 ETF 接近，為何不說 AI 有效？",
-         f"差異未達統計顯著（相對 00850 p = {pv(x_ai['p'])}），信賴區間很寬，且對成本與時點敏感；本研究只主張架構可重現與結果之敏感性，不作「策略有效」之確認性主張。"),
+         f"差異未達統計顯著（相對 00850 {peq(x_ai['p'])}），信賴區間很寬，且對成本與時點敏感；本研究只主張架構可重現與結果之敏感性，不作「策略有效」之確認性主張。"),
         ("如何處理存活者偏誤？",
          "股票池逐期依當時成交金額重建並保留之後下市的股票；附錄 B 列出 10 檔停止交易（含下市）之股票，停止交易時皆未被持有，最後收盤價出場之假設未影響結果；1589 永冠-KY 之終止上市日（2026-11-18）晚於截點，僅供事後稽核。"),
         ("為何改為 T+1 開盤成交？影響多大？",
@@ -124,7 +124,7 @@ def main():
         ("交易成本會不會吃掉報酬？",
          f"AI 策略週轉率高；{B._behind_txt()}（表 4-13）。"),
         ("模型真的有選股能力嗎？",
-         f"平均 Rank IC {num(sk.loc['平均 Rank IC', 'est'], 4)}（p = {pv(sk.loc['平均 Rank IC', 'p'])}）不顯著；前 20 檔每期超額報酬 {pct(sk.iloc[1]['est'], 2)} 為正且顯著，但屬未扣成本之訊號指標。" + (f"以正式回測時點（T+1 開盤進出）計算，相對股票池等權之毛額為 {pct(EX['單純AI毛額超額']['平均'], 2)}，扣成本後淨額 {pct(EX['單純AI淨額超額']['平均'], 2)}（p = {pv(EX['單純AI淨額超額']['p'])}），不顯著（表 4-9）。" if EX else "") if "平均 Rank IC" in sk.index else "見表 4-9。"),
+         f"平均 Rank IC {num(sk.loc['平均 Rank IC', 'est'], 4)}（{peq(sk.loc['平均 Rank IC', 'p'])}）不顯著；前 20 檔每期超額報酬 {pct(sk.iloc[1]['est'], 2)} 為正且顯著，但屬未扣成本之訊號指標。" + (f"以正式回測時點（T+1 開盤進出）計算，相對股票池等權之毛額為 {pct(EX['單純AI毛額超額']['平均'], 2)}，扣成本後淨額 {pct(EX['單純AI淨額超額']['平均'], 2)}（{peq(EX['單純AI淨額超額']['p'])}），不顯著（表 4-9）。" if EX else "") if "平均 Rank IC" in sk.index else "見表 4-9。"),
         ("大盤狀態特徵與短期轉弱減碼為何沒有納入主策略？",
          "兩者為看過結果後才新增的設定，屬事後探索性補充分析：大盤特徵未改善 Beta 與 Rank IC；減碼可降低回撤但報酬下降。未經樣本外檢驗，因此不取代主策略。"),
         ("網站數字為何與論文不同？",

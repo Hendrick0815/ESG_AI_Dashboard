@@ -52,6 +52,7 @@ def _fonts(run, name):
 
 def add_text(p, text, bold=False, size=12, italic=False, color=None):
     """依字元種類切成英數段（Times New Roman）與中文段（標楷體），各自設定字型。"""
+    text = text.replace("p = < ", "p < ").replace("p ＝ < ", "p < ")      # p 值格式統一
     pos = 0
     segs = []
     for m in LAT.finditer(text):
