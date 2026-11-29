@@ -260,9 +260,11 @@ def _flow_txt():
     j = json.loads(f.read_text(encoding="utf-8"))
     if not j.get("dropped_before_history"):
         return ""
-    nm = "、".join(f"{t[:4]} {j['dropped_names'].get(t) or ''}".strip() for t in j["dropped_before_history"])
-    return (f"，其中 {nm} 僅於特徵起始日（{CFG['history_start']}）前入選，故表 3-5 敘述統計為 {j['universe_hist']:,} 檔"
-            "（逐步篩選紀錄見 audit_p1/樣本流向表.csv）")
+    nf = j.get("no_feature") or []
+    n_final = j.get("universe_with_features", j["universe_hist"])
+    codes = "、".join(t[:4] for t in j["dropped_before_history"] + nf)
+    return (f"，其中 {len(j['dropped_before_history']) + len(nf)} 檔（{codes}）僅於 {CFG['history_start']} 前或單一日入選、無特徵資料，"
+            f"故表 3-5 為 {n_final:,} 檔（見 audit_p1/樣本流向表.csv）")
 
 
 def claim_txt():
@@ -498,7 +500,7 @@ def ch3(R):
         ["入選門檻（第 300 名 20 日均成交金額，億元）", num(us['min_avg_value'].mean()/1e8, 2), num(us['min_avg_value'].min()/1e8, 2), num(us['min_avg_value'].max()/1e8, 2)],
         ["入選股票中之後停止交易（含下市）的檔數", f"{us['later_delisted'].mean():.1f}", f"{us['later_delisted'].min():.0f}", f"{us['later_delisted'].max():.0f}"]],
         [5.0, 1.6, 1.6, 1.6], "lrrr")
-    R.note(f"註：普通股以代號規則判斷（4 碼、不以 0 開頭、排除 91xx 存託憑證），因此也適用已下市股票。「之後停止交易」以截點前 TEJ 最後有成交日早於資料截點前 10 日判斷、依公司計數（上櫃轉上市不計），為事後描述統計，未用於選股或交易決策。研究期間曾進入股票池的股票共 {man['summary']['universe_tickers_ever']:,} 檔{_flow_txt()}。資料來源：{SRC_PX}；本研究整理。")
+    R.note(f"註：普通股以代號規則判斷（4 碼、不以 0 開頭、排除 91xx 存託憑證），因此也適用已下市股票。「之後停止交易」以截點前 TEJ 最後有成交日早於資料截點前 10 日判斷、依公司計數（上櫃轉上市不計），為事後描述統計，未用於選股或交易決策。研究期間曾進入股票池的股票共 {man['summary']['universe_tickers_ever']:,} 檔{_flow_txt()}。{'上櫃轉上市股票同日有 .TWO 與 Yahoo 回補之 .TW 兩組行情時僅保留 .TWO，以免重複入選（20 檔）。' if CFG.get('dedup_listing_switch') else ''}資料來源：{SRC_PX}；本研究整理。")
     EXPL(R, "表 3-3", f"表 3-3 彙整各調倉日之股票池概況。各期平均約有 {lst.mean():,.0f} 檔掛牌普通股，依成交金額選取前 300 檔納入股票池；入選門檻（第 300 名之 20 日平均成交金額）平均約 {num(us['min_avg_value'].mean()/1e8, 2)} 億元，確保持股具備一定之流動性。各期平均有 {us['later_delisted'].mean():.1f} 檔入選股票於資料截點前停止交易（含下市），顯示本研究之樣本確實保留其後停止交易之股票，有助於降低存活者偏誤。")
     cov = pd.read_csv(RUN / "twse_coverage_check.csv") if (RUN / "twse_coverage_check.csv").exists() else pd.DataFrame()
     codes = pd.read_csv(ROOT / "data" / "raw" / "twse_codes.csv") if (ROOT / "data" / "raw" / "twse_codes.csv").exists() else pd.DataFrame()
@@ -968,7 +970,7 @@ def ch4(R):
         ev = t48b["eval_dates"].iloc[0] if len(t48b) else ""
         bic = t48b["base_ic"].iloc[0] if len(t48b) else np.nan
         N4(f"註：內建重要性為 {int(top['n_trainings'].iloc[0])} 次訓練的分布。置換重要性另以 {t48b['train_end'].iloc[0] if len(t48b) else ''} 以前的資料訓練模型，於之後的調倉日（{ev.replace('（', '，').rstrip('）')}）評估：各期 Rank IC 為模型預測與同日去均值之未來 20 日報酬的 Spearman 相關，再取各期平均；逐一在同日內隨機打亂某特徵（10 次）。最右欄「IC 差（前−後）」＝打亂前平均 Rank IC − 打亂後平均 Rank IC（10 次平均），正值表示打亂後 IC 降低，負值表示打亂後 IC 反而升高；該模型在評估窗的基準 Rank IC 為 {format(bic, '.4f').replace('-', '−')}。重要性只描述模型使用特徵的程度，不代表因果關係。來源：tables/table_4_8a_importance_distribution.csv、table_4_8b_permutation_importance.csv；逐期與逐次明細見 audit_p1/置換重要性_*.csv。")
-        EXPL(R, "表 4-14", f"表 4-14 列示各特徵於 {int(top['n_trainings'].iloc[0])} 次訓練中之重要性分布。平均重要性愈高，表示模型愈依賴該特徵；標準差與範圍反映不同訓練間之穩定程度；「前三名比例」為該特徵名列前三之訓練次數比例。最右欄為打亂該特徵前後之 Rank IC 差。由於評估窗之基準 Rank IC 已為負值（{format(bic, '.4f').replace('-', '−')}{bpos}），負值代表打亂後 IC 往零靠近，亦即模型在此期間對該特徵之使用反而使排序更偏離實際報酬，不能解讀為正向預測貢獻。")
+        EXPL(R, "表 4-14", f"表 4-14 列示各特徵於 {int(top['n_trainings'].iloc[0])} 次訓練中之重要性分布。平均重要性愈高，表示模型愈依賴該特徵；標準差與範圍反映不同訓練間之穩定程度；「前三名比例」為該特徵名列前三之訓練次數比例。最右欄為打亂該特徵前後之 Rank IC 差。由於評估窗之基準 Rank IC 已為負值（{format(bic, '.4f').replace('-', '−')}{bpos}），負值代表打亂後 IC 反而升高，亦即模型在此期間對該特徵之使用反而使排序更偏離實際報酬，不能解讀為正向預測貢獻；正值則表示打亂後 IC 降低。")
     f3 = "、".join(FEAT.get(f, f) for f in t48a.index[:3])
     if len(t48b):
         pm = t48b.set_index("feature")["ic_drop_mean"]
@@ -977,13 +979,19 @@ def ch4(R):
         posf = [f for f in pm.index if pm[f] > 0]
         neg_n = int((pm < 0).sum())
         pnames = "、".join(FEAT.get(f, f) for f in posf)
-        if posf and all(pm[f] < pps[f] for f in posf):
+        big = [f for f in posf if pm[f] >= pps[f]]
+        n_ev = t48b["eval_dates"].iloc[0].split("（")[1].split(" 期")[0] if len(t48b) else "—"
+        if posf and not big:
             pos_txt = f"僅{pnames}為正值，但皆不超過 {pm[posf].max():.4f}，且小於其 10 次打亂的標準差，可視為無影響"
+            concl = "因此沒有特徵在評估窗展現正向預測貢獻"
         elif posf:
-            pos_txt = f"為正值者有{pnames}"
+            pos_txt = (f"另有 {len(posf)} 個為正值（打亂後 IC 降低），其中{'、'.join(FEAT.get(f, f) for f in big)}之降幅不小於其標準差，"
+                       "顯示模型對這些特徵之使用在評估窗略有助於排序")
+            concl = f"惟基準 IC 本身為負，且模型整體排序能力不顯著（表 4-9），單一評估窗、{n_ev} 期之結果不足以認定任何特徵具穩定之預測力"
         else:
             pos_txt = "沒有任何特徵為正值"
-        R.p(f"內建重要性在各次訓練中相當穩定，{f3}在多數訓練中居前三，價格類特徵遠比估值重要，與 Gu et al.（2020）的發現一致。置換結果則顯示，評估窗內模型本身的排序方向偏錯，{len(pm)} 個特徵中有 {neg_n} 個打亂後 IC 反而升高，以{FEAT.get(wf, wf)}最明顯（打亂後平均 IC 由 {format(bic, '.4f').replace('-', '−')} 升至 {format(bic - pm[wf], '.4f').replace('-', '−')}{wf_all}）；{pos_txt}。因此沒有特徵在評估窗展現正向預測貢獻，特徵重要性只能描述模型如何使用資料，不能解讀為預測報酬的可靠因子。")
+            concl = "因此沒有特徵在評估窗展現正向預測貢獻"
+        R.p(f"內建重要性在各次訓練中相當穩定，{f3}在多數訓練中居前三，價格類特徵遠比估值重要，與 Gu et al.（2020）的發現一致。置換結果則顯示，評估窗內模型本身的排序方向偏錯，{len(pm)} 個特徵中有 {neg_n} 個打亂後 IC 反而升高，以{FEAT.get(wf, wf)}最明顯（打亂後平均 IC 由 {format(bic, '.4f').replace('-', '−')} 升至 {format(bic - pm[wf], '.4f').replace('-', '−')}{wf_all}）；{pos_txt}。{concl}，特徵重要性只能描述模型如何使用資料，不能解讀為預測報酬的可靠因子。")
 
     # ---- （四）大盤狀態特徵與短期轉弱減碼（補充測試，run_market_state_tests.py）
     mst = rd("table_4_15_market_state_tests")

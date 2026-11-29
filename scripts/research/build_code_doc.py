@@ -84,7 +84,7 @@ def repro_checklist(R):
     keys = [k for k in df if "tej/prices" in k] + [k for k in df if "tesg" in k] + [k for k in df if "daily_quotes" in k] + \
            [k for k in df if k.endswith("benchmarks.csv")]
     rows = [
-        ["程式版本", f"GitHub Hendrick0815/ESG_AI_Dashboard，版本標籤 thesis-v2-2026-10-20（commit 375cfa0）；各程式檔雜湊見 manifest.json（{len(m['code_sha256'])} 個）"],
+        ["程式版本", f"GitHub Hendrick0815/ESG_AI_Dashboard，版本標籤 thesis-v3-2026-10-20；各程式檔雜湊見 manifest.json（{len(m['code_sha256'])} 個）"],
         ["研究版本／資料截止日", f"{c['run_id']}／{c['data_cutoff']}（截止日後資料不納入）；原始基準 {c.get('baseline_run_id')} 保留"],
         ["設定檔", f"research_config.json（SHA-256 {sha(run / 'research_config.json')}）"],
         ["資料檔雜湊", "；".join(f"{k.split('/')[-1]} {v[:16]}" for k, v in [(k, df[k]) for k in keys])],

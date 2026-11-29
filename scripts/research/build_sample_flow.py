@@ -47,6 +47,15 @@ def main():
     e_hist = set(elig.loc[(elig["date"] >= hs) & (elig["date"] <= cut), "ticker"])
     gone = sorted(e_all - e_hist)
     gone_txt = "、".join(f"{t[:4]} {names.get(t) or ''}（{elig.loc[elig['ticker'] == t, 'date'].min().date()}～{elig.loc[elig['ticker'] == t, 'date'].max().date()}）" for t in gone)
+    from src.features import build_panel
+    _pr = ds.prices[(ds.prices["date"] >= hs) & (ds.prices["date"] <= cut)]
+    _pn, _ = build_panel(_pr, ds.esg, ds.financials, CFG["hold_days"])
+    _pn["date"] = pd.to_datetime(_pn["date"]).astype("datetime64[ns]")
+    _el = ds.eligible.assign(date=pd.to_datetime(ds.eligible["date"]).astype("datetime64[ns]"))
+    in_panel = set(_pn.merge(_el, on=["date", "ticker"])["ticker"])
+    nofeat = sorted(e_hist - in_panel)
+    nofeat_txt = "、".join(f"{t[:4]} {names.get(t) or ''}（僅 {elig.loc[(elig['ticker'] == t) & (elig['date'] >= hs), 'date'].min().date()} 等 "
+                           f"{int(((elig['ticker'] == t) & (elig['date'] >= hs)).sum())} 日入選，該日特徵面板無此股資料）" for t in nofeat)
     uh_eval = uh[uh["date"] >= bs]
     n_code = uh_eval["ticker"].str[:4].nunique()
     held = h[h["date"] >= bs]
@@ -56,7 +65,9 @@ def main():
         ["2", "曾進入每日股票池（20 日均成交金額前 300）", f"{len(e_all):,}", f"{elig['date'].min().date()}～{elig['date'].max().date()}",
          "股票池自第一個滿 20 個交易日之日期起建立", "第三章第一節（1,357 檔）"],
         ["3", "其中於特徵期間內曾進入股票池", f"{len(e_hist):,}", f"{hs.date()}～{cut.date()}",
-         f"減 {len(gone)} 檔：{gone_txt}；僅於特徵起始日前入選", f"表 3-5 敘述統計（{meta['n_tickers']:,} 檔、{meta['n_obs']:,} 筆）"],
+         f"減 {len(gone)} 檔：{gone_txt}；僅於特徵起始日前入選", "—"],
+        ["3a", "其中具特徵資料（敘述統計樣本）", f"{len(in_panel & e_hist):,}", f"{hs.date()}～{cut.date()}",
+         (f"減 {len(nofeat)} 檔：{nofeat_txt}" if nofeat else "無差異"), f"表 3-5 敘述統計（{meta['n_tickers']:,} 檔、{meta['n_obs']:,} 筆）"],
         ["4", "探索性歷史回測期各調倉日之股票池", f"{uh_eval['ticker'].nunique():,} 代號／{n_code:,} 家公司", f"{uh_eval['date'].min().date()}～{uh_eval['date'].max().date()}（{uh_eval['date'].nunique()} 次）",
          ("代號數多於公司數者為上櫃轉上市之重複代號" if uh_eval["ticker"].nunique() > n_code else "代號與公司一一對應"), "表 3-3、表 B-1"],
         ["5", "曾被任一策略持有", f"{held['ticker'].nunique():,}",
@@ -64,6 +75,7 @@ def main():
     ]
     flow = pd.DataFrame(rows, columns=["步驟", "樣本", "檔數", "期間／分組", "與上一步之差異與原因", "使用之表格"])
     summ = {"universe_ever": len(e_all), "universe_hist": len(e_hist), "dropped_before_history": gone,
+            "no_feature": nofeat, "no_feature_names": {t: names.get(t) for t in nofeat}, "universe_with_features": len(in_panel & e_hist),
             "dropped_names": {t: names.get(t) for t in gone}, "descriptive_tickers": meta["n_tickers"],
             "manifest_universe_ever": man["summary"]["universe_tickers_ever"]}
 
@@ -104,7 +116,7 @@ def main():
     R.h(3, "樣本流向與估值可得日稽核表")
     R.p(f"研究版本 {CFG['run_id']}，資料截點 {cut.date()}。各表之樣本數由同一份逐步篩選紀錄重建（scripts/research/build_sample_flow.py）。", indent=False, size=10, after=2)
     R.caption("表 1　樣本流向")
-    R.table(list(flow.columns), flow.values.tolist(), [0.8, 5.0, 2.6, 4.4, 8.6, 3.8], "llrlll", size=8.5)
+    R.table(list(flow.columns), flow.values.tolist(), [0.8, 4.6, 2.6, 4.2, 9.2, 3.8], "llrlll", size=8.5)
     R.p("估值資料為臺灣證券交易所「個股日本益比、殖利率及股價淨值比」（BWIBBU_d），屬盤後資訊：本益比＝收盤價 ÷ 近 4 季已申報之每股參考稅後純益，"
         "股價淨值比與殖利率亦以當日收盤價計算；本研究每月底取一次，上櫃股無此資料。證交所未公布確切發布時刻，故以「資料日期之次一交易日」為保守可使用日。"
         + (f"研究採用規則：資料日期延後 {lag} 個交易日起使用；104 次調倉皆不早於保守可使用日。" if lag else

@@ -59,7 +59,7 @@ def main():
     sec.footer_distance = Cm(0.4)
     report_lib.TEXT_W = Cm(26.5)
     R.h(3, "研究設定—程式—正文—網站對照表")
-    R.p(f"研究版本 {c['run_id']}（版本標籤 thesis-v2-2026-10-20），資料截點 {c['data_cutoff']}。下表核對選股條件於研究設定檔、程式、論文正文與網站之描述。",
+    R.p(f"研究版本 {c['run_id']}（版本標籤 thesis-v3-2026-10-20），資料截點 {c['data_cutoff']}。下表核對選股條件於研究設定檔、程式、論文正文與網站之描述。",
         indent=False, size=10, after=2)
     R.caption("表 1　選股條件四處對照")
     R.table(["項目", "研究設定（research_config.json）", "程式位置", "論文正文", "網站"], rows, [2.2, 6.6, 8.2, 4.8, 4.2], "lllll", size=8.5)

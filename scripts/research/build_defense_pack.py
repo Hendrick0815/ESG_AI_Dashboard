@@ -44,7 +44,7 @@ def main():
     report_lib.TEXT_W = Cm(17.0)
     # ======================= 一、一頁答辯摘要
     R.h(1, "答辯與重現資料")
-    R.p(f"研究題目：{B.TITLE}｜研究版本 {CFG['run_id']}（凍結於 2026-11-23，版本標籤 thesis-v2-2026-10-20）｜資料截點 {B.cut}", indent=False, size=10, after=2)
+    R.p(f"研究題目：{B.TITLE}｜研究版本 {CFG['run_id']}（凍結於 2026-11-29，版本標籤 thesis-v3-2026-10-20）｜資料截點 {B.cut}", indent=False, size=10, after=2)
     R.h(2, "一、一頁答辯摘要")
     F = 10      # 字級（本頁須容納於一頁）
     from report_lib import spacing, rich, add_text
@@ -97,7 +97,7 @@ def main():
     ])
     HP("**5. 未來樣本外驗證計畫**")
     CB([
-        "凍結 thesis-v2-2026-10-20 之模型與規則，自 2026-10-21 起每 2 週記錄、至少 1 年；唯一主要檢定為 AI+ESG 相對 00850 日報酬差（Newey-West，雙尾 5%），不論結果皆完整報告。",
+        "凍結 thesis-v3-2026-10-20 之模型與規則，自 2026-10-21 起每 2 週記錄、至少 1 年；唯一主要檢定為 AI+ESG 相對 00850 日報酬差（Newey-West，雙尾 5%），不論結果皆完整報告。",
     ])
     R.page_break()
 
@@ -160,7 +160,7 @@ def main():
     # ======================= 四、重現步驟
     R.h(2, "四、重現步驟")
     R.bullets([
-        "**1. 取得程式與版本：**`git clone https://github.com/Hendrick0815/ESG_AI_Dashboard`，切換至版本標籤 `git checkout thesis-v2-2026-10-20`。",
+        "**1. 取得程式與版本：**`git clone https://github.com/Hendrick0815/ESG_AI_Dashboard`，切換至版本標籤 `git checkout thesis-v3-2026-10-20`。",
         "**2. 安裝環境：**Python 3.13，`pip install -r requirements.txt`（套件版本見表 2）。",
         "**3. 準備資料：**data/raw/ 下之逐日行情、TEJ TESG 與 TEJ 股價檔（data/raw/tej/prices/），並以 manifest.json 之 SHA-256 核對檔案相同。",
         "**4. 產生結果：**`python scripts/research/run_research.py`（約 15 分鐘）；`python scripts/research/run_research.py --test-yahoo`（股票池對照）；"
@@ -175,7 +175,7 @@ def main():
     R.p("目的：以未參與任何模型或參數選擇之新資料，檢驗本研究之主要比較是否成立。規劃於追蹤開始前訂定，追蹤期間不得修改。", indent=False)
     R.caption("表 3　樣本外追蹤規劃")
     R.table(["項目", "規劃"], [
-        ["凍結內容", f"研究版本 {c['run_id']} 之全部設定（表 2）與程式（版本標籤 thesis-v2-2026-10-20）；模型依原規則滾動重新訓練，但不得調整參數、特徵或股票池規則"],
+        ["凍結內容", f"研究版本 {c['run_id']} 之全部設定（表 2）與程式（版本標籤 thesis-v3-2026-10-20）；模型依原規則滾動重新訓練，但不得調整參數、特徵或股票池規則"],
         ["追蹤期間", f"資料截點次一交易日（2026-10-21）起，至少 1 年（約 26 次調倉）；之後每年更新一次"],
         ["紀錄頻率", "每次調倉（每 2 週）記錄持股、成交價與各投組及 ETF 之報酬；紀錄只追加、不回改"],
         ["主要檢定（事先指定）", "AI+ESG 相對 00850 之日報酬差，Newey-West 檢定，雙尾 5%；只此一項為主要檢定，以避免多重比較"],

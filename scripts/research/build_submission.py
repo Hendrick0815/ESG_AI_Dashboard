@@ -28,7 +28,7 @@ RUN = ROOT / "outputs" / "research" / CFG["run_id"]
 REP = RUN / "report"
 AUD = ROOT / "outputs" / "research" / "audit_p1"
 OUT = RUN / "繳交資料"
-TAG = "thesis-v2-2026-10-20"
+TAG = "thesis-v3-2026-10-20"
 
 
 def pdf_pages(src, dst, start_text=None, first=None, last=None):
@@ -118,7 +118,7 @@ def web_shots_pdf():
     ]
     R = Report()
     R.h(1, "更新後網站截圖")
-    R.p(f"網站：esgaidashboard.streamlit.app｜截圖日期：2026-11-23｜程式版本：{TAG}", indent=False, size=10)
+    R.p(f"網站：esgaidashboard.streamlit.app｜截圖日期：2026-11-29｜程式版本：{TAG}", indent=False, size=10)
     for i, (cap, img, desc) in enumerate(items):
         if i:
             R.page_break()

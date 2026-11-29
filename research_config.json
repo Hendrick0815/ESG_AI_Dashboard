@@ -1,6 +1,6 @@
 {
-  "run_id": "thesis_2026-10-20_v2",
-  "description": "探索性歷史回測：資料截點 2026-10-20，逐期股票池（含下市股票），每 2 週調倉；股價改用 TEJ 除權息調整後價格，T 日收盤形成訊號、T+1 日開盤成交（v1 為收盤成交、混合價格來源，保留於 outputs/research/thesis_2026-10-20）",
+  "run_id": "thesis_2026-10-20_v3",
+  "description": "探索性歷史回測：資料截點 2026-10-20，逐期股票池（含下市股票），每 2 週調倉；TEJ 除權息調整後價格，T 日收盤形成訊號、T+1 日開盤成交。v3 修正：(1) 上櫃轉上市股票在轉上市前之 .TW 回補序列與 .TWO 重複，同日並存時保留 .TWO；(2) 估值（證交所 BWIBBU，盤後資訊、無確切發布時刻）可得日延後一個交易日。v2 保留於 outputs/research/thesis_2026-10-20_v2（版本標籤 thesis-v2-2026-10-20）",
   "data_cutoff": "2026-10-20",
   "history_start": "2017-08-01",
   "backtest_start": "2022-11-01",
@@ -68,5 +68,8 @@
       "2022-11-01",
       "2026-10-20"
     ]
-  }
+  },
+  "dedup_listing_switch": true,
+  "valuation_lag_days": 1,
+  "previous_run_id": "thesis_2026-10-20_v2"
 }
