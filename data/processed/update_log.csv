@@ -50,3 +50,4 @@
 2026-11-26 17:23:01,,,,,,"{'dates_requested': 1, 'rows_downloaded': 1088}",auto,2026-11-26,"{'rows': 2401, 'failed': 0}",{'rows': 32},"{'dates_requested': 10, 'rows_downloaded': 8223}",2026-11-26,"{'rows': 37286, 'last': '2026-11-26'}"
 2026-11-27 17:02:04,,,,,,"{'dates_requested': 1, 'rows_downloaded': 1088}",auto,2026-11-27,"{'rows': 2701, 'failed': 0}",{'rows': 36},"{'dates_requested': 10, 'rows_downloaded': 8335}",2026-11-27,"{'rows': 37291, 'last': '2026-11-27'}"
 2026-11-30 19:52:23,,,,,,"{'dates_requested': 1, 'rows_downloaded': 1088}",auto,2026-11-30,"{'rows': 3001, 'failed': 0}",{'rows': 43},"{'dates_requested': 10, 'rows_downloaded': 8300}",2026-11-30,"{'rows': 37296, 'last': '2026-11-30'}"
+2026-12-02 03:41:25,,,,,,"{'dates_requested': 1, 'rows_downloaded': 1088}",auto,2026-12-01,"{'rows': 3595, 'failed': 0}",{'rows': 30},"{'dates_requested': 10, 'rows_downloaded': 8260}",2026-12-01,"{'rows': 37303, 'last': '2026-12-02'}"
